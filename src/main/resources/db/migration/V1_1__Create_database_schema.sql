@@ -1,0 +1,21 @@
+CREATE TABLE USERS (
+    user_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    surname VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    password VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(50),
+    UNIQUE(email)
+);
+
+CREATE TABLE ROLES (
+      role_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      role_name VARCHAR(50) NOT NULL,
+      UNIQUE(role_name)
+);
+
+CREATE TABLE TB_USER_ROLE (
+     user_id INTEGER NOT NULL REFERENCES USERS (user_id) ON DELETE CASCADE,
+     role_id INTEGER NOT NULL REFERENCES ROLES (role_id),
+     PRIMARY KEY (user_id, role_id)
+);
