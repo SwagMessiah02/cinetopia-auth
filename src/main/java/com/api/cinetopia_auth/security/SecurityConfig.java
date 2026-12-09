@@ -14,17 +14,25 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import java.util.Map;
+import java.util.function.Consumer;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
     private final UserRepository userRepository;
+    private final ClientRegistrationRepository clientRegistrationRepository;
 
-    public SecurityConfig(UserRepository userRepository) {
+    public SecurityConfig(UserRepository userRepository, ClientRegistrationRepository clientRegistrationRepository) {
         this.userRepository = userRepository;
+        this.clientRegistrationRepository = clientRegistrationRepository;
     }
 
     @Bean
@@ -32,11 +40,31 @@ public class SecurityConfig {
         return http.csrf(CsrfConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers("/auth/**").permitAll()
+                        request.requestMatchers("/auth/login", "/auth/register").permitAll()
+                                .requestMatchers("/auth/token").authenticated()
                                 .anyRequest().authenticated())
                 .oauth2Login(
-                        c -> c.defaultSuccessUrl("http://localhost/auth/token", true))
+                        c -> c.defaultSuccessUrl("http://localhost/auth/token", true)
+                                .authorizationEndpoint(authorization ->
+                                        authorization.authorizationRequestResolver(
+                                                authorizationRequestResolver(this.clientRegistrationRepository))))
                 .build();
+    }
+
+    private OAuth2AuthorizationRequestResolver authorizationRequestResolver(ClientRegistrationRepository repository) {
+        DefaultOAuth2AuthorizationRequestResolver authorizationRequestResolver =
+                new DefaultOAuth2AuthorizationRequestResolver(repository);
+
+        authorizationRequestResolver.setAuthorizationRequestCustomizer(new Consumer<OAuth2AuthorizationRequest.Builder>() {
+            @Override
+            public void accept(OAuth2AuthorizationRequest.Builder builder) {
+                Map<String, Object> parameters = Map.of("prompt", "consent", "access_type", "offline");
+                builder.additionalParameters(params ->
+                        params.putAll(parameters));
+            }
+        });
+
+        return authorizationRequestResolver;
     }
 
     @Bean
