@@ -43,7 +43,7 @@ public class SecurityConfig {
         return http.csrf(CsrfConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout").permitAll()
+                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout","/auth/postlogout").permitAll()
                                 .requestMatchers("/auth/token").authenticated()
                                 .anyRequest().authenticated())
                 .oauth2Login(
@@ -52,8 +52,8 @@ public class SecurityConfig {
                                         authorization.authorizationRequestResolver(
                                                 authorizationRequestResolver(this.clientRegistrationRepository))))
                 .logout(logout ->
-                        logout.logoutUrl("/logout")
-                                .logoutSuccessUrl("/auth/logout")
+                        logout.logoutUrl("/auth/logout")
+                                .logoutSuccessUrl("http://localhost/auth/postlogout")
                                 .invalidateHttpSession(true)
                                 .clearAuthentication(true)
                                 .deleteCookies("JSESSIONID"))
