@@ -6,8 +6,8 @@ services:
       DB_DATABASE: cinetopia_auth_db
       DB_USER: postgres
       DB_PASSWORD: 12345
-      GOOGLE_CLIENT_ID: client-id
-      GOOGLE_CLIENT_SECRET: client-secret
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
     ports:
       - "8080:8080"
     depends_on:
