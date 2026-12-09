@@ -85,9 +85,9 @@ public class AuthController {
     }
 
     @GetMapping("/token")
-    public ResponseEntity<String> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
+    public ResponseEntity<Void> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + client.getAccessToken().getTokenValue());
-        return ResponseEntity.ok().headers(headers).body(client.getAccessToken().getTokenValue());
+        return ResponseEntity.ok().headers(headers).build();
     }
 }
