@@ -27,7 +27,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .username(user.getEmail())
                 .password(user.getPassword())
                 .authorities(user.getRoles().stream()
-                        .map(Roles::getRole_name)
+                        .map(Roles::getRoleName)
                         .map(SimpleGrantedAuthority::new).toList())
                 .build();
     }
