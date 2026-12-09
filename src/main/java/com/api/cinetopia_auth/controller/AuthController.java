@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +38,7 @@ public class AuthController {
     private final RoleRepository roleRepository;
     private final PasswordEncoder encoder;
     private final Logger logger = LoggerFactory.getLogger(AuthController.class);
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthController(AuthenticationManager authenticationManager,
                           UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder encoder) {
@@ -47,10 +49,16 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO login,
+                                                  HttpServletRequest request, HttpServletResponse response) {
         try {
-            var authentication = new UsernamePasswordAuthenticationToken(request.email(), request.password());
+            var authentication = new UsernamePasswordAuthenticationToken(login.email(), login.password());
             var auth = this.authenticationManager.authenticate(authentication);
+
+            SecurityContext contextHolder = SecurityContextHolder.createEmptyContext();
+            contextHolder.setAuthentication(auth);
+            SecurityContextHolder.setContext(contextHolder);
+            securityContextRepository.saveContext(contextHolder, request, response);
 
             List<String> roles =
                     auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
@@ -77,9 +85,9 @@ public class AuthController {
     }
 
     @GetMapping("/token")
-    public ResponseEntity<Void> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
+    public ResponseEntity<String> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + client.getAccessToken().getTokenValue());
-        return ResponseEntity.ok().headers(headers).build();
+        return ResponseEntity.ok().headers(headers).body(client.getAccessToken().getTokenValue());
     }
 }
