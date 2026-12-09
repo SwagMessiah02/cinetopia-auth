@@ -84,6 +84,11 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(new RegisterResponseDTO("User created"));
     }
 
+    @GetMapping("/logout")
+    public ResponseEntity<String> logout() {
+        return ResponseEntity.ok("Logout");
+    }
+
     @GetMapping("/token")
     public ResponseEntity<Void> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
         HttpHeaders headers = new HttpHeaders();
