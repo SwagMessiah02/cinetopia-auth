@@ -84,7 +84,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(new RegisterResponseDTO("User created"));
     }
 
-    @GetMapping("/logout")
+    @GetMapping("/postlogout")
     public ResponseEntity<String> logout() {
         return ResponseEntity.ok("Logout");
     }
