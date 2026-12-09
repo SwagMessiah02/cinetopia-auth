@@ -14,6 +14,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
@@ -21,6 +22,8 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -40,7 +43,7 @@ public class SecurityConfig {
         return http.csrf(CsrfConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers("/auth/login", "/auth/register").permitAll()
+                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout").permitAll()
                                 .requestMatchers("/auth/token").authenticated()
                                 .anyRequest().authenticated())
                 .oauth2Login(
@@ -48,6 +51,12 @@ public class SecurityConfig {
                                 .authorizationEndpoint(authorization ->
                                         authorization.authorizationRequestResolver(
                                                 authorizationRequestResolver(this.clientRegistrationRepository))))
+                .logout(logout ->
+                        logout.logoutUrl("/logout")
+                                .logoutSuccessUrl("/auth/logout")
+                                .invalidateHttpSession(true)
+                                .clearAuthentication(true)
+                                .deleteCookies("JSESSIONID"))
                 .build();
     }
 
