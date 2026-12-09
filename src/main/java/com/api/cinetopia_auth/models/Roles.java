@@ -22,7 +22,7 @@ public class Roles {
         Id = id;
     }
 
-    public String getRole_name() {
+    public String getRoleName() {
         return role_name;
     }
 
