@@ -2,43 +2,82 @@ package com.api.cinetopia_auth.controller;
 
 import com.api.cinetopia_auth.dtos.LoginRequestDTO;
 import com.api.cinetopia_auth.dtos.LoginResponseDTO;
+import com.api.cinetopia_auth.dtos.RegisterRequestDTO;
+import com.api.cinetopia_auth.dtos.RegisterResponseDTO;
+import com.api.cinetopia_auth.models.User;
+import com.api.cinetopia_auth.repository.RoleRepository;
+import com.api.cinetopia_auth.repository.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PasswordEncoder encoder;
     private final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
-    public AuthController(AuthenticationManager authenticationManager) {
+    public AuthController(AuthenticationManager authenticationManager,
+                          UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder encoder) {
         this.authenticationManager = authenticationManager;
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.encoder = encoder;
     }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO request) {
-        var authentication = new UsernamePasswordAuthenticationToken(request.email(), request.password());
-        var auth = this.authenticationManager.authenticate(authentication);
+        try {
+            var authentication = new UsernamePasswordAuthenticationToken(request.email(), request.password());
+            var auth = this.authenticationManager.authenticate(authentication);
 
-        List<String> roles =
-                auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+            List<String> roles =
+                    auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
 
-        return ResponseEntity.ok().body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated(), roles));
+            return ResponseEntity.ok().body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated(), roles));
+        } catch (AuthenticationException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+    }
+
+    @PostMapping("/register")
+    @Transactional
+    public ResponseEntity<RegisterResponseDTO> register(@RequestBody RegisterRequestDTO request) {
+        User user = new User();
+
+        user.setName(request.name());
+        user.setSurname(request.surname());
+        user.setEmail(request.email());
+        user.setPassword(encoder.encode(request.password()));
+        user.setRoles(Set.of(this.roleRepository.findRolesByRoleName("USER").orElseThrow(RuntimeException::new)));
+        this.userRepository.save(user);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(new RegisterResponseDTO("User created"));
     }
 
     @GetMapping("/token")
-    public ResponseEntity<Void> token(@AuthenticationPrincipal OidcUser user, @RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
+    public ResponseEntity<Void> token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + client.getAccessToken().getTokenValue());
         return ResponseEntity.ok().headers(headers).build();
