@@ -10,6 +10,7 @@ import com.api.cinetopia_auth.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -49,7 +50,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO login,
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid LoginRequestDTO login,
                                                   HttpServletRequest request, HttpServletResponse response) {
         try {
             var authentication = new UsernamePasswordAuthenticationToken(login.email(), login.password());
@@ -71,7 +72,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @Transactional
-    public ResponseEntity<RegisterResponseDTO> register(@RequestBody RegisterRequestDTO request) {
+    public ResponseEntity<RegisterResponseDTO> register(@RequestBody @Valid RegisterRequestDTO request) {
         User user = new User();
 
         user.setName(request.name());
