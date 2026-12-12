@@ -27,6 +27,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Set;
@@ -83,6 +84,12 @@ public class AuthController {
         this.userRepository.save(user);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new RegisterResponseDTO("User created"));
+    }
+
+    // Test purpose only
+    @GetMapping("/csrf")
+    public ResponseEntity<String> csrfToken(CsrfToken token) {
+        return ResponseEntity.ok(token.getToken());
     }
 
     @GetMapping("/postlogout")
