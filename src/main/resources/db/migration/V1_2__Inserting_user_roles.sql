@@ -1,0 +1,1 @@
+INSERT INTO ROLES (role_name) VALUES ('USER'), ('ADMIN');
