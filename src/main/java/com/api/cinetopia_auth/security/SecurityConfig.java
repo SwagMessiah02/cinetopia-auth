@@ -3,13 +3,13 @@ package com.api.cinetopia_auth.security;
 import com.api.cinetopia_auth.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -20,6 +20,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.web.*;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -36,10 +38,12 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
-        return http.csrf(CsrfConfigurer::disable)
+        return http.csrf(csrf ->
+                            csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout", "/auth/postlogout").permitAll()
+                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout", "/auth/postlogout",
+                                        "/auth/csrf").permitAll()
                                 .requestMatchers("/auth/token").authenticated()
                                 .anyRequest().authenticated())
                 .oauth2Login(
@@ -48,7 +52,8 @@ public class SecurityConfig {
                                         authorization.authorizationRequestResolver(
                                                 authorizationRequestResolver(this.clientRegistrationRepository))))
                 .logout(logout ->
-                        logout.logoutUrl("/auth/logout")
+                        logout.logoutRequestMatcher(PathPatternRequestMatcher.withDefaults()
+                                .matcher(HttpMethod.GET, "/auth/logout"))
                                 .logoutSuccessUrl("http://localhost/auth/postlogout")
                                 .invalidateHttpSession(true)
                                 .clearAuthentication(true)
