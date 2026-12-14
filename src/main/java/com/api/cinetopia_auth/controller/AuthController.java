@@ -4,9 +4,11 @@ import com.api.cinetopia_auth.dtos.LoginRequestDTO;
 import com.api.cinetopia_auth.dtos.LoginResponseDTO;
 import com.api.cinetopia_auth.dtos.RegisterRequestDTO;
 import com.api.cinetopia_auth.dtos.RegisterResponseDTO;
+import com.api.cinetopia_auth.models.Roles;
 import com.api.cinetopia_auth.models.User;
 import com.api.cinetopia_auth.repository.RoleRepository;
 import com.api.cinetopia_auth.repository.UserRepository;
+import com.api.cinetopia_auth.services.JwtTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
@@ -19,9 +21,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
@@ -29,7 +31,6 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 import java.util.Set;
 
 @RestController
@@ -39,14 +40,17 @@ public class AuthController {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder encoder;
+    private final JwtTokenService tokenService;
     private final Logger logger = LoggerFactory.getLogger(AuthController.class);
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthController(AuthenticationManager authenticationManager,
-                          UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder encoder) {
+                          UserRepository userRepository, RoleRepository roleRepository,
+                          PasswordEncoder encoder, JwtTokenService tokenService) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.tokenService = tokenService;
         this.encoder = encoder;
     }
 
@@ -62,10 +66,16 @@ public class AuthController {
             SecurityContextHolder.setContext(contextHolder);
             securityContextRepository.saveContext(contextHolder, request, response);
 
-            List<String> roles =
-                    auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+            User user = userRepository.findUsersWithRolesByEmail(login.email())
+                    .orElseThrow(() -> new UsernameNotFoundException(""));
 
-            return ResponseEntity.ok().body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated(), roles));
+            HttpHeaders header = new HttpHeaders();
+            header.set("Authorization", "Bearer " + this.tokenService
+                    .createToken(user.getEmail(), user.getId().toString(),
+                            user.getRoles().stream().map(Roles::getRoleName).toList()));
+
+            return ResponseEntity.ok()
+                    .headers(header).body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated()));
         } catch (AuthenticationException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
