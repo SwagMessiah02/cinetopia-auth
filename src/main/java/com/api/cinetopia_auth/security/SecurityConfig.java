@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.client.web.*;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -38,12 +39,10 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
-        return http.csrf(csrf ->
-                            csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+        return http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(request ->
-                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout", "/auth/postlogout",
-                                        "/auth/csrf").permitAll()
+                        request.requestMatchers("/auth/login", "/auth/register", "/auth/logout", "/auth/postlogout", "/auth/csrf").permitAll()
                                 .requestMatchers("/auth/token").authenticated()
                                 .anyRequest().authenticated())
                 .oauth2Login(
