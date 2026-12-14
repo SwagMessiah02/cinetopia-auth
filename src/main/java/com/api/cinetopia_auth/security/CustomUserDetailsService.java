@@ -21,7 +21,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = this.userRepository.findUsersWithRolesByEmail(username).orElseThrow(RuntimeException::new);
+        User user = this.userRepository.findUsersWithRolesByEmail(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User with this email not found"));
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())
