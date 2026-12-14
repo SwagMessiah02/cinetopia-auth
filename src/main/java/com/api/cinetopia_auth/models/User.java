@@ -2,14 +2,15 @@ package com.api.cinetopia_auth.models;
 
 import jakarta.persistence.*;
 import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(name = "USERS")
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "user_id")
-    private Long Id;
+    private UUID Id;
     @Column(nullable = false)
     private String name;
     @Column(nullable = false)
@@ -30,11 +31,11 @@ public class User {
 
     public User() {}
 
-    public Long getId() {
+    public UUID getId() {
         return Id;
     }
 
-    public void setId(Long id) {
+    public void setId(UUID id) {
         Id = id;
     }
 
