@@ -4,6 +4,10 @@ server:
       forwarded:
         strategy: framework
 
+jwt:
+  public-key: file:/run/secrets/public.pem
+  private-key: file:/run/secrets/private.pem
+
 spring:
   application:
     name: cinetopia-auth
