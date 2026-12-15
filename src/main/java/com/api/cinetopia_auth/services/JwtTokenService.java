@@ -4,10 +4,7 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
@@ -23,7 +20,7 @@ public class JwtTokenService {
     @Value("${jwt.private-key}")
     private RSAPrivateKey rsaPrivateKey;
 
-    public String createToken(String username, String sub, List<String> roles) {
+    public Jwt createToken(String username, String sub, List<String> roles) {
         Instant now = Instant.now();
         JwtEncoder jwtEncoder = jwtEncoder();
 
@@ -37,7 +34,7 @@ public class JwtTokenService {
                 .claim("email", username)
                 .build();
 
-        return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+        return jwtEncoder.encode(JwtEncoderParameters.from(claims));
     }
 
     private JwtEncoder jwtEncoder() {
