@@ -34,12 +34,14 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
-public class AuthController {
+public class
+AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -78,7 +80,10 @@ public class AuthController {
             if(!isReusable) {
                 jwtToken = this.tokenService
                         .createToken(login.email(), sub.toString(),
-                                authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
+                                auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                                        .filter(Objects::nonNull)
+                                        .filter(role -> !role.equals("FACTOR_PASSWORD"))
+                                        .toList());
                 session.setAttribute("ACCESS_TOKEN", jwtToken);
             }
 
