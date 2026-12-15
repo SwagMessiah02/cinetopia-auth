@@ -4,7 +4,6 @@ import com.api.cinetopia_auth.dtos.LoginRequestDTO;
 import com.api.cinetopia_auth.dtos.LoginResponseDTO;
 import com.api.cinetopia_auth.dtos.RegisterRequestDTO;
 import com.api.cinetopia_auth.dtos.RegisterResponseDTO;
-import com.api.cinetopia_auth.models.Roles;
 import com.api.cinetopia_auth.models.User;
 import com.api.cinetopia_auth.repository.RoleRepository;
 import com.api.cinetopia_auth.repository.UserRepository;
@@ -22,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -33,9 +33,9 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
-
 import java.time.Instant;
 import java.util.Set;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -66,19 +66,19 @@ public class AuthController {
             var auth = this.authenticationManager.authenticate(authentication);
             request.changeSessionId();
 
-            User user = userRepository.findUsersWithRolesByEmail(login.email())
-                    .orElseThrow(() -> new UsernameNotFoundException("User with email not found"));
+            UUID sub = userRepository.findUserByEmail(login.email())
+                    .orElseThrow(() -> new UsernameNotFoundException("User with email not found")).getId();
 
             Jwt jwtToken = (Jwt) session.getAttribute("ACCESS_TOKEN") instanceof Jwt saved ? saved : null;
 
             boolean isReusable = jwtToken != null
-                    && jwtToken.getSubject().equals(user.getId().toString())
-                    && jwtToken.getExpiresAt().isAfter(Instant.now().plusSeconds(30));
+                    && jwtToken.getSubject().equals(sub.toString())
+                    && jwtToken.getExpiresAt().isAfter(Instant.now().plusSeconds(60));
 
             if(!isReusable) {
                 jwtToken = this.tokenService
-                        .createToken(user.getEmail(), user.getId().toString(),
-                                user.getRoles().stream().map(Roles::getRoleName).toList());
+                        .createToken(login.email(), sub.toString(),
+                                authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
                 session.setAttribute("ACCESS_TOKEN", jwtToken);
             }
 
