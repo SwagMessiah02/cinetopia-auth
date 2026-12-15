@@ -11,6 +11,7 @@ import com.api.cinetopia_auth.repository.UserRepository;
 import com.api.cinetopia_auth.services.JwtTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -27,10 +28,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
 import java.util.Set;
 
 @RestController
@@ -55,27 +59,36 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid LoginRequestDTO login,
-                                                  HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid LoginRequestDTO login, HttpServletRequest request,
+                                                  HttpServletResponse response, HttpSession session) {
         try {
             var authentication = new UsernamePasswordAuthenticationToken(login.email(), login.password());
             var auth = this.authenticationManager.authenticate(authentication);
+            request.changeSessionId();
+
+            User user = userRepository.findUsersWithRolesByEmail(login.email())
+                    .orElseThrow(() -> new UsernameNotFoundException("User with email not found"));
+
+            Jwt jwtToken = (Jwt) session.getAttribute("ACCESS_TOKEN") instanceof Jwt saved ? saved : null;
+
+            boolean isReusable = jwtToken != null
+                    && jwtToken.getSubject().equals(user.getId().toString())
+                    && jwtToken.getExpiresAt().isAfter(Instant.now().plusSeconds(30));
+
+            if(!isReusable) {
+                jwtToken = this.tokenService
+                        .createToken(user.getEmail(), user.getId().toString(),
+                                user.getRoles().stream().map(Roles::getRoleName).toList());
+                session.setAttribute("ACCESS_TOKEN", jwtToken);
+            }
 
             SecurityContext contextHolder = SecurityContextHolder.createEmptyContext();
             contextHolder.setAuthentication(auth);
             SecurityContextHolder.setContext(contextHolder);
             securityContextRepository.saveContext(contextHolder, request, response);
 
-            User user = userRepository.findUsersWithRolesByEmail(login.email())
-                    .orElseThrow(() -> new UsernameNotFoundException(""));
-
-            HttpHeaders header = new HttpHeaders();
-            header.set("Authorization", "Bearer " + this.tokenService
-                    .createToken(user.getEmail(), user.getId().toString(),
-                            user.getRoles().stream().map(Roles::getRoleName).toList()));
-
-            return ResponseEntity.ok()
-                    .headers(header).body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated()));
+            return ResponseEntity.ok().header("Authorization", "Bearer " + jwtToken.getTokenValue())
+                    .body(new LoginResponseDTO("Authenticated: " + auth.isAuthenticated()));
         } catch (AuthenticationException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
