@@ -29,7 +29,7 @@ public class JwtTokenService {
                 .audience(List.of("cinetopia-auth"))
                 .subject(sub)
                 .issuedAt(now)
-                .expiresAt(now.plus(60L, ChronoUnit.MINUTES))
+                .expiresAt(now.plus(86400L, ChronoUnit.SECONDS))
                 .claim("roles", roles)
                 .claim("email", username)
                 .build();
